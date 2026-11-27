@@ -42,6 +42,7 @@ from loguru import logger
 
 from nemo_curator.models.client.llm_client import GenerationConfig
 from nemo_curator.stages.audio.pipeline_utils import set_note
+from nemo_curator.stages.audio.text_filtering.remote_text_llm_stage import is_dynamo_detokenizer_panic
 from nemo_curator.stages.base import ProcessingStage
 from nemo_curator.stages.resources import Resources
 
@@ -179,7 +180,10 @@ class FusedRemoteTextLLMStage(ProcessingStage["AudioTask", "AudioTask"]):
             messages_list: list[list[dict]] = []
             for i, task in sub._source_language_enabled_tasks(tasks):
                 text = task.data.get(sub.text_key, "")
-                skip = task.data.get(sub.skip_me_key, "")
+                skip = task.data.get(sub.skip_me_key, "") if not getattr(sub, "ignore_skip_me", False) else ""
+                _rtk = getattr(sub, "require_true_key", "")
+                if not skip and _rtk and not task.data.get(_rtk):
+                    skip = f"require_true_key ({_rtk}=False)"
                 if skip:
                     task.data[sub.output_text_key] = ""
                     set_note(task.data, sub.name, "skipped (flagged)", sub.notes_key)
@@ -198,19 +202,34 @@ class FusedRemoteTextLLMStage(ProcessingStage["AudioTask", "AudioTask"]):
 
         # Fan out ALL messages from ALL sub-stages in one asyncio.gather call.
         # Each coroutine carries (sub_name, seq_idx) so we can route results back.
-        async def _one(sub_name: str, seq_idx: int, messages: list[dict]) -> tuple[str, int, str]:
-            resp = await self._client.query_model(
-                messages=messages,
-                model=model,
-                generation_config=self._gen_configs[sub_name],
-            )
+        # Only the Dynamo frontend detokenizer panic is row-local and SKIPped;
+        # any other request error propagates and fails the batch.
+        async def _one(sub_name: str, seq_idx: int, messages: list[dict]) -> tuple[str, int, str, bool]:
+            try:
+                resp = await self._client.query_model(
+                    messages=messages,
+                    model=model,
+                    generation_config=self._gen_configs[sub_name],
+                )
+            except Exception as exc:
+                if not is_dynamo_detokenizer_panic(exc):
+                    raise
+                logger.warning(
+                    "{}: {} Dynamo detokenizer panic (seq={}); marking SKIP: {}",
+                    self.name,
+                    sub_name,
+                    seq_idx,
+                    str(exc)[:500],
+                )
+                return (sub_name, seq_idx, "", False)
             return (
                 sub_name,
                 seq_idx,
                 ((resp[0] if resp else None) or "").strip(),
+                True,
             )  # server can return [None] for empty completions
 
-        async def _all() -> list[tuple[str, int, str]]:
+        async def _all() -> list[tuple[str, int, str, bool]]:
             coros = []
             for sub in self.sub_stages:
                 _, messages_list = per_sub[sub.name]
@@ -221,10 +240,10 @@ class FusedRemoteTextLLMStage(ProcessingStage["AudioTask", "AudioTask"]):
         raw_results = self._loop_runner.run(_all(), timeout=self._batch_timeout(total_requests))
 
         # Route results back to tasks, applying per-sub-stage validation.
-        # Group results by sub_name first for O(1) lookup.
-        results_by_sub: dict[str, dict[int, str]] = {}
-        for sub_name, seq_idx, text in raw_results:
-            results_by_sub.setdefault(sub_name, {})[seq_idx] = text
+        # Group results by sub_name first for O(1) lookup. Value is (text, ok).
+        results_by_sub: dict[str, dict[int, tuple[str, bool]]] = {}
+        for sub_name, seq_idx, text, ok in raw_results:
+            results_by_sub.setdefault(sub_name, {})[seq_idx] = (text, ok)
 
         for sub in self.sub_stages:
             valid_indices, _ = per_sub[sub.name]
@@ -232,7 +251,15 @@ class FusedRemoteTextLLMStage(ProcessingStage["AudioTask", "AudioTask"]):
             for seq_idx, task_idx in enumerate(valid_indices):
                 task = tasks[task_idx]
                 input_text = task.data[sub.text_key]
-                result_text = sub_results.get(seq_idx, "")
+                result_text, req_ok = sub_results.get(seq_idx, ("", False))
+
+                if not req_ok:
+                    task.data[sub.output_text_key] = (
+                        "SKIP" if sub.output_text_key == "speech_qa_text" else input_text
+                    )
+                    set_note(task.data, sub.name, "skipped (generation_error)", sub.notes_key)
+                    sub._n_processed += 1
+                    continue
 
                 if sub.enable_validation:
                     ok, reason = sub._validate(input_text, result_text)
