@@ -42,6 +42,7 @@ from loguru import logger
 
 from nemo_curator.models.client.llm_client import GenerationConfig
 from nemo_curator.stages.audio.pipeline_utils import set_note
+from nemo_curator.stages.audio.text_filtering.remote_text_llm_stage import is_dynamo_detokenizer_panic
 from nemo_curator.stages.base import ProcessingStage
 from nemo_curator.stages.resources import Resources
 
@@ -201,9 +202,8 @@ class FusedRemoteTextLLMStage(ProcessingStage["AudioTask", "AudioTask"]):
 
         # Fan out ALL messages from ALL sub-stages in one asyncio.gather call.
         # Each coroutine carries (sub_name, seq_idx) so we can route results back.
-        # A per-request failure (e.g. the vLLM Rust detokenizer byte-boundary
-        # panic on some Kashmiri generations) is caught here and flagged so one
-        # bad row is SKIPped instead of failing the whole batch/shard.
+        # Only the Dynamo frontend detokenizer panic is row-local and SKIPped;
+        # any other request error propagates and fails the batch.
         async def _one(sub_name: str, seq_idx: int, messages: list[dict]) -> tuple[str, int, str, bool]:
             try:
                 resp = await self._client.query_model(
@@ -211,21 +211,23 @@ class FusedRemoteTextLLMStage(ProcessingStage["AudioTask", "AudioTask"]):
                     model=model,
                     generation_config=self._gen_configs[sub_name],
                 )
-                return (
-                    sub_name,
-                    seq_idx,
-                    ((resp[0] if resp else None) or "").strip(),
-                    True,
-                )  # server can return [None] for empty completions
-            except Exception as exc:  # noqa: BLE001 — isolate one bad row
+            except Exception as exc:
+                if not is_dynamo_detokenizer_panic(exc):
+                    raise
                 logger.warning(
-                    "{}: {} request failed (seq={}); marking SKIP: {}",
+                    "{}: {} Dynamo detokenizer panic (seq={}); marking SKIP: {}",
                     self.name,
                     sub_name,
                     seq_idx,
-                    str(exc)[:200],
+                    str(exc)[:500],
                 )
                 return (sub_name, seq_idx, "", False)
+            return (
+                sub_name,
+                seq_idx,
+                ((resp[0] if resp else None) or "").strip(),
+                True,
+            )  # server can return [None] for empty completions
 
         async def _all() -> list[tuple[str, int, str, bool]]:
             coros = []

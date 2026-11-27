@@ -47,6 +47,25 @@ if TYPE_CHECKING:
     from nemo_curator.tasks import AudioTask
 
 
+def is_dynamo_detokenizer_panic(exc: BaseException) -> bool:
+    """True for the Dynamo frontend's Rust detokenizer UTF-8 boundary panic.
+
+    The frontend slices partially decoded output at a byte offset that falls
+    inside a multi-byte character; the tokio task panics and the request comes
+    back as HTTP 500 ``JoinError::Panic(... "byte index N is not a char
+    boundary" ...)``. It is deterministic per row, so retrying does not help.
+    """
+    from openai import InternalServerError
+
+    msg = str(exc)
+    return (
+        isinstance(exc, InternalServerError)
+        and exc.status_code == 500  # noqa: PLR2004
+        and "JoinError::Panic" in msg
+        and "is not a char boundary" in msg
+    )
+
+
 @dataclass
 class RemoteTextLLMStage(TextLLMStage):
     """:class:`TextLLMStage` that calls a remote OpenAI-compatible server.
@@ -177,10 +196,9 @@ class RemoteTextLLMStage(TextLLMStage):
     def _generate_remote(self, messages_list: list[list[dict]]) -> list[tuple[str, bool]]:
         """Fan out one chat request per message list, preserving order.
 
-        Returns ``(text, ok)`` per request. A per-request failure (e.g. the vLLM
-        Rust detokenizer byte-boundary panic on some generations) is caught here
-        and flagged ``ok=False`` so one bad row is SKIPped by the caller instead
-        of failing the whole batch/shard.
+        Returns ``(text, ok)`` per request. Only the Dynamo frontend detokenizer
+        panic (:func:`is_dynamo_detokenizer_panic`) is flagged ``ok=False`` so
+        that one row is SKIPped; any other error propagates.
         """
         model = self.served_model_name or self.model_id
 
@@ -191,10 +209,12 @@ class RemoteTextLLMStage(TextLLMStage):
                     model=model,
                     generation_config=self._gen_config,
                 )
-                return (((resp[0] if resp else None) or "").strip(), True)
-            except Exception as exc:  # noqa: BLE001 — isolate one bad row
-                logger.warning("{}: request failed; marking SKIP: {}", self.name, str(exc)[:200])
+            except Exception as exc:
+                if not is_dynamo_detokenizer_panic(exc):
+                    raise
+                logger.warning("{}: Dynamo detokenizer panic; marking SKIP: {}", self.name, str(exc)[:500])
                 return ("", False)
+            return (((resp[0] if resp else None) or "").strip(), True)
 
         async def _all() -> list[tuple[str, bool]]:
             return await asyncio.gather(*[_one(m) for m in messages_list])
