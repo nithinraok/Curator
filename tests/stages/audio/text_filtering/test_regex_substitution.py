@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import json
 from pathlib import Path
 
 import pytest
@@ -275,3 +276,31 @@ def test_common_yaml_romanian_cedilla_to_comma(text: str, language: str, expecte
     stage = RegexSubstitutionStage(regex_params_yaml=str(_COMMON_YAML))
     stage.setup()
     assert _run(stage, text, language) == expected
+
+
+_CJK_REGRESSION_CASES = json.loads(
+    (Path(__file__).parent / "fixtures" / "common_regex_cjk.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize(
+    "case", _CJK_REGRESSION_CASES,
+    ids=[f"{case['language'] or 'missing'}-{index}" for index, case in enumerate(_CJK_REGRESSION_CASES)],
+)
+def test_common_yaml_cjk_punctuation_and_legacy_golden(case: dict) -> None:
+    """Retain native CJK marks without introducing Han spaces; freeze other languages.
+
+    Legacy expectations were recorded from production common.yaml before this change.
+    Input transcript and audit fields must survive this derived-field cleaning step.
+    """
+    stage = RegexSubstitutionStage(regex_params_yaml=str(_COMMON_YAML))
+    stage.setup()
+    data = {"pred_text": case["text"], "additional_notes": {"existing": "kept"}}
+    if case["language"] is not None:
+        data["source_lang"] = case["language"]
+    task = AudioTask(data=data)
+    stage.process(task)
+    assert task.data["cleaned_text"] == case["expected"]
+    assert task.data["pred_text"] == case["text"]
+    assert task.data["additional_notes"] == {"existing": "kept"}
+    assert not task.data.get("_skipme")

@@ -1,0 +1,837 @@
+[
+  {
+    "language": "zh",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "zh",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "zh",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "zh",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "zh",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "zh-CN",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "zh-CN",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "zh-CN",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "zh-CN",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "zh-CN",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "ZH_tw",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "ZH_tw",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "ZH_tw",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "ZH_tw",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "ZH_tw",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "zh-Hant-TW",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "zh-Hant-TW",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "zh-Hant-TW",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "zh-Hant-TW",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "zh-Hant-TW",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "ja",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "ja",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "ja",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "ja",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "ja",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "ja-JP",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "ja-JP",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "ja-JP",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "ja-JP",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "ja-JP",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "JA_jp",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "JA_jp",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "JA_jp",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "JA_jp",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "JA_jp",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "yue",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "yue",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "yue",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "yue",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "yue",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "yue-HK",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "yue-HK",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "yue-HK",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "yue-HK",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "yue-HK",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "YUE_hant_HK",
+    "text": "你好，世界！你好吗？好：继续；结束。",
+    "expected": "你好，世界！你好吗？好：继续；结束。"
+  },
+  {
+    "language": "YUE_hant_HK",
+    "text": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝",
+    "expected": "「你好」『世界』【测试】《书》〈篇〉（说明）〔注〕［例］｛例｝"
+  },
+  {
+    "language": "YUE_hant_HK",
+    "text": "“你好”‘世界’……继续——结束·下一句",
+    "expected": "“你好”‘世界’……继续——结束·下一句"
+  },
+  {
+    "language": "YUE_hant_HK",
+    "text": "日本語、漢字。カタカナとひらがな！",
+    "expected": "日本語、漢字。カタカナとひらがな！"
+  },
+  {
+    "language": "YUE_hant_HK",
+    "text": "中文，English 123。",
+    "expected": "中文，English 123。"
+  },
+  {
+    "language": "en",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "de",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "es",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "fr",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "it",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "pt",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "pl",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "cs",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "nl",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "ro",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng națiune, Πού?"
+  },
+  {
+    "language": "hu",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "fi",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "lt",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "da",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "sv",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "lv",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "hr",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "et",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "sk",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "sl",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "mt",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "id",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "tl",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "fil",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "tr",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "vi",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "el",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune; Πού;"
+  },
+  {
+    "language": "ru",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "uk",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "bg",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "hi",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "mr",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "bn",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "as",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "pa",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "gu",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "or",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "ta",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "te",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "kn",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "ml",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "th",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "ar",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "ur",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "fa",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "he",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "ko",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": null,
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "unknown",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "en-US",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune, Πού?"
+  },
+  {
+    "language": "el-GR",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng naţiune; Πού;"
+  },
+  {
+    "language": "ro_RO",
+    "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
+    "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng națiune, Πού?"
+  },
+  {
+    "language": "zh",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "zh",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "zh",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "zh",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "zh",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "zh",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "zh-CN",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh-CN",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "zh-CN",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh-CN",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "zh-CN",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "zh-CN",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "zh-CN",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "zh-CN",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "ja",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "ja",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "ja",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "ja",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "ja",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "ja",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "ja-JP",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja-JP",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "ja-JP",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja-JP",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "ja-JP",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "ja-JP",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "ja-JP",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "ja-JP",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "JA_jp",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "JA_jp",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "JA_jp",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "JA_jp",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "JA_jp",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "JA_jp",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "JA_jp",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "JA_jp",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "yue",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "yue",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "yue",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "yue",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "yue",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "yue",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "yue-HK",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue-HK",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "yue-HK",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue-HK",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "yue-HK",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "yue-HK",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "yue-HK",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "yue-HK",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  }
+]
