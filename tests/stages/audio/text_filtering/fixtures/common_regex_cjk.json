@@ -513,5 +513,325 @@
     "language": "ro_RO",
     "text": "“你好”，世界；测试。‘quoted’—end… PRO [noise] (aside) {tag} tiếng cũng naţiune; Πού?",
     "expected": "你好,世界,测试.'quoted'-end PRO tiếng cũng națiune, Πού?"
+  },
+  {
+    "language": "zh",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "zh",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "zh",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "zh",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "zh",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "zh",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "zh-CN",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh-CN",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "zh-CN",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh-CN",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "zh-CN",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "zh-CN",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "zh-CN",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "zh-CN",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "zh_Hant",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "ja",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "ja",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "ja",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "ja",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "ja",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "ja",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "ja-JP",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja-JP",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "ja-JP",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "ja-JP",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "ja-JP",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "ja-JP",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "ja-JP",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "ja-JP",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "JA_jp",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "JA_jp",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "JA_jp",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "JA_jp",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "JA_jp",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "JA_jp",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "JA_jp",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "JA_jp",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "yue",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "yue",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "yue",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "yue",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "yue",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "yue",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
+  },
+  {
+    "language": "yue-HK",
+    "text": "甲 ，乙 。丙 ！丁 ？戊 ：己 ；庚 、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue-HK",
+    "text": "「甲 」『乙 』（丙 ）【丁 】《戊 》〈己 〉〔庚 〕［辛 ］｛壬 ｝“癸 ”‘子 ’",
+    "expected": "「甲」『乙』（丙）【丁】《戊》〈己〉〔庚〕［辛］｛壬｝“癸”‘子’"
+  },
+  {
+    "language": "yue-HK",
+    "text": "甲，，乙。。丙！！丁？？戊：：己；；庚、、辛",
+    "expected": "甲，乙。丙！丁？戊：己；庚、辛"
+  },
+  {
+    "language": "yue-HK",
+    "text": "等等 ……继续……结束",
+    "expected": "等等……继续……结束"
+  },
+  {
+    "language": "yue-HK",
+    "text": "真的吗？！好！！嗯……",
+    "expected": "真的吗？！好！嗯……"
+  },
+  {
+    "language": "yue-HK",
+    "text": "我说don’t和we’re，然后“你好”‘世界’。",
+    "expected": "我说don't和we're，然后“你好”‘世界’。"
+  },
+  {
+    "language": "yue-HK",
+    "text": "“don’t”与‘we’re’、中’文、l’été",
+    "expected": "“don't”与‘we're’、中’文、l’été"
+  },
+  {
+    "language": "yue-HK",
+    "text": "中文[noise]测试(aside)结束{tag}。",
+    "expected": "中文测试结束。"
   }
 ]
