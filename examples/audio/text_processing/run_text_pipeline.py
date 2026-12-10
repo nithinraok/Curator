@@ -69,6 +69,10 @@ Architecture:
         → either "SKIP" when the transcript is not suitable, or two lines
           "Q: <question>\nA: <answer>" grounded in the transcript
         → writes speech_qa_text
+    [if --enable_romanization] TextLLMStage / RemoteTextLLMStage
+        → reads --romanization_text_key (default code_switched_text)
+        → runs after earlier rewrites, including fused CS/ITN dependencies
+        → writes romanized_text without translation or ITN
     [if --enable_instruction_packer] InstructionPackerStage (CPU)
         → collects every enabled text variant into a single
           'preference_instructions' field (list of {prompt, target} pairs) ready
@@ -87,6 +91,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from functools import partial
 from pathlib import Path
 
 from loguru import logger
@@ -100,18 +105,28 @@ from nemo_curator.stages.audio.text_filtering.contextual_asr_prompt_variant impo
 from nemo_curator.stages.audio.text_filtering.fasttext_language_identification import (
     FastTextLanguageIdentificationStage,
 )
+from nemo_curator.stages.audio.text_filtering.field_ops import ClearSkipMeStage, CopyFieldStage
 from nemo_curator.stages.audio.text_filtering.fused_remote_text_llm_stage import FusedRemoteTextLLMStage
 from nemo_curator.stages.audio.text_filtering.indiclid_language_identification import (
     IndicLIDLanguageIdentificationStage,
 )
 from nemo_curator.stages.audio.text_filtering.instruction_packer import InstructionPackerStage
+from nemo_curator.stages.audio.text_filtering.itn_language_examples import (
+    ITN_LANGUAGE_CODES,
+    load_itn_language_examples,
+)
 from nemo_curator.stages.audio.text_filtering.llm_language_verification import LLMLanguageVerificationStage
 from nemo_curator.stages.audio.text_filtering.pnc_language_rules import load_pnc_language_rules
 from nemo_curator.stages.audio.text_filtering.remote_contextual_asr_extraction import (
     RemoteContextualASRExtractionStage,
 )
 from nemo_curator.stages.audio.text_filtering.remote_recover_entities import RemoteRecoverEntitiesStage
+
 from nemo_curator.stages.audio.text_filtering.remote_text_llm_stage import RemoteTextLLMStage
+from nemo_curator.stages.audio.text_filtering.romanization_language_rules import (
+    load_romanization_language_rules,
+    render_romanization_prompt,
+)
 from nemo_curator.stages.audio.text_filtering.text_llm_stage import TextLLMStage
 
 _PROMPT_DIR = (
@@ -123,6 +138,8 @@ _PROMPT_DIR = (
     / "prompts"
 )
 _ITN_PROMPT = _PROMPT_DIR / "itn_prompt.md"
+_ITN_INDIC_PROMPT = _PROMPT_DIR / "itn_prompt_indic.md"
+_ITN_LANGUAGE_EXAMPLES = _PROMPT_DIR / "itn_language_examples.json"
 _TN_PROMPT = _PROMPT_DIR / "tn_prompt.md"
 _CORRECTION_PROMPT = _PROMPT_DIR / "correction_prompt.md"
 _CAPTIONING_PROMPT = _PROMPT_DIR / "captioning_prompt.md"
@@ -138,6 +155,7 @@ _CODE_SWITCHING_PROMPT = _PROMPT_DIR / "code_switching_prompt.md"
 _SPEECH_QA_PROMPT = _PROMPT_DIR / "speech_qa_prompt.md"
 _LANGUAGE_ID_PROMPT = _PROMPT_DIR / "language_id_prompt.md"
 _RECOVER_ENTITIES_PROMPT = _PROMPT_DIR / "recover_entities_prompt.md"
+
 _LANGUAGE_ID_BACKENDS = frozenset({"llm", "fasttext", "indiclid", "config"})
 _CPU_LANGUAGE_ID_BACKENDS = frozenset({"fasttext", "indiclid"})
 _ROUTED_LANGUAGE_ID_BACKENDS = frozenset({"llm"}) | _CPU_LANGUAGE_ID_BACKENDS
@@ -167,6 +185,7 @@ _SAMPLING_STAGE_KEYS = frozenset(
         "captioning",
         "context_asr",
         "code_switching",
+        "romanization",
         "speech_qa",
     }
 )
@@ -338,6 +357,36 @@ def _resolve_pnc_prompt_file(custom_prompt_file: str | None, *, use_indic_prompt
     return custom_prompt_file or str(_PNC_PROMPT)
 
 
+def _resolve_itn_prompt_file(custom_prompt_file: str | None, *, use_indic_prompt: bool) -> str:
+    if use_indic_prompt:
+        return str(_ITN_INDIC_PROMPT)
+    return custom_prompt_file or str(_ITN_PROMPT)
+
+
+def _load_itn_language_examples_for_prompt(
+    *,
+    enabled: bool,
+    prompt_file: str,
+    examples_file: str | None,
+) -> dict[str, str] | None:
+    if not enabled or "{language_rules}" not in Path(prompt_file).read_text(encoding="utf-8"):
+        return None
+    return load_itn_language_examples(examples_file or _ITN_LANGUAGE_EXAMPLES)
+
+
+def _append_fused_stage_sequence(
+    stages: list,
+    *,
+    fused_stage: object | None,
+    post_fused_stages: list,
+) -> None:
+    """Append an optional fused actor followed by every dependent serial stage."""
+
+    if fused_stage is not None:
+        stages.append(fused_stage)
+    stages.extend(post_fused_stages)
+
+
 def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     ap = argparse.ArgumentParser(description="Text post-processing pipeline for ASR output")
 
@@ -490,6 +539,39 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
         "single token SKIP when the transcript is not suitable. Output key: speech_qa_text",
     )
     ap.add_argument(
+        "--ignore_skip_me",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Process ALL samples regardless of the '_skipme' flag (default: False). "
+        "Pass --ignore_skip_me to process flagged records too.",
+    )
+    ap.add_argument(
+        "--clear_skipme_prefixes",
+        nargs="+",
+        default=None,
+        help="Before any LLM stage, reset _skipme values starting with these prefixes "
+        "(e.g. 'Wrong language:' 'Unparseable language:' when re-running language ID).",
+    )
+    ap.add_argument(
+        "--copy_pnc_to_tn",
+        action="store_true",
+        help="After PnC, copy the PnC output into the TN output key (tn_raw) without running TN.",
+    )
+    ap.add_argument(
+        "--only_high_quality",
+        action="store_true",
+        default=False,
+        help="Only process rows where high_quality=True; rows with high_quality=False "
+             "are passed through unchanged (same behaviour as _skipme rows). "
+             "Combined with --only_high_quality_key to customise the field name.",
+    )
+    ap.add_argument(
+        "--only_high_quality_key",
+        type=str,
+        default="high_quality",
+        help="Manifest field used by --only_high_quality filter (default: high_quality).",
+    )
+    ap.add_argument(
         "--enable_instruction_packer",
         action="store_true",
         default=False,
@@ -524,7 +606,28 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
 
     ap.add_argument("--text_key", type=str, default="pnc_text", help="Input text field from ASR pipeline output.")
     ap.add_argument("--tn_output_key", type=str, default="tn_raw", help="Output field for TN result.")
+    ap.add_argument(
+        "--itn_text_key",
+        type=str,
+        default=None,
+        help=(
+            "Input field for ITN. Defaults to TN output when TN is enabled, otherwise PnC output "
+            "when PnC is enabled, or --text_key. Set explicitly to use code-switching output."
+        ),
+    )
     ap.add_argument("--itn_output_key", type=str, default="itn_raw", help="Output field for ITN result.")
+    ap.add_argument(
+        "--enable_romanization", action="store_true",
+        help="Romanize native-script spans without translation/ITN. Runs after other rewrites; writes romanized_text.",
+    )
+    ap.add_argument(
+        "--romanization_text_key", default="code_switched_text",
+        help="Explicit input field for Romanization; default code_switched_text. Use input for text benchmarks or itn_raw after ITN.",
+    )
+    ap.add_argument("--romanization_output_key", default="romanized_text")
+    ap.add_argument("--romanization_prompt_file", default=None, help="Override the bundled romanization_prompt.md.")
+    ap.add_argument("--romanization_language_rules_file", default=None, help="Override bundled active-language rules/examples JSON.")
+    ap.add_argument("--romanization_source_lang_key", default="source_lang", help="Field holding the source language code.")
     ap.add_argument(
         "--itn_no_disfluencies_output_key",
         type=str,
@@ -554,8 +657,27 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     ap.add_argument(
         "--tn_prompt_file", type=str, default=None, help="Path to TN prompt file. Defaults to bundled tn_prompt.md."
     )
-    ap.add_argument(
+    itn_prompt_group = ap.add_mutually_exclusive_group()
+    itn_prompt_group.add_argument(
         "--itn_prompt_file", type=str, default=None, help="Path to ITN prompt file. Defaults to bundled itn_prompt.md."
+    )
+    itn_prompt_group.add_argument(
+        "--use_indic_itn_prompt",
+        action="store_true",
+        help=(
+            "Use the bundled row-scoped Indic ITN prompt with translated examples for 22 languages. "
+            f"Manifest rows must use a supported source_lang code: {', '.join(ITN_LANGUAGE_CODES)}."
+        ),
+    )
+    ap.add_argument(
+        "--itn_language_examples_file",
+        type=str,
+        default=None,
+        help=(
+            "JSON mapping used to resolve the Indic ITN prompt's {language_rules} placeholder. "
+            "Defaults to bundled itn_language_examples.json and is loaded only when the selected prompt uses the "
+            "placeholder."
+        ),
     )
     ap.add_argument(
         "--itn_no_disfluencies_prompt_file",
@@ -840,7 +962,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
         metavar="JSON",
         help=(
             "Per-stage sampling overrides. Keys: recover_entities, pnc, language_id, tn, itn, "
-            "itn_no_disfluencies, captioning, context_asr, code_switching, speech_qa. Each value "
+            "itn_no_disfluencies, captioning, context_asr, code_switching, romanization, speech_qa. Each value "
             "may set temperature and/or top_p, for example "
             '\'{"pnc":{"temperature":0},"speech_qa":{"temperature":0.7,"top_p":0.95}}\'. '
             "Global --temperature/--top_p remain fallbacks for generic text stages."
@@ -1056,11 +1178,12 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         and not args.enable_code_switching
         and not args.enable_speech_qa
         and not args.enable_recover_entities
+        and not args.enable_romanization
     ):
         logger.warning(
             "No stages enabled. Use --enable_recover_entities, --enable_pnc, --enable_tn, --enable_language_id, "
             "--enable_itn, --enable_itn_no-disfluencies, --enable_captioning, --enable_context_asr, "
-            "--enable_code_switching, or --enable_speech_qa."
+            "--enable_code_switching, --enable_romanization, or --enable_speech_qa."
         )
         return
 
@@ -1072,6 +1195,29 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     if args.inference_queue_max_waiting_requests is not None and not args.use_inference_server:
         msg = "--inference_queue_max_waiting_requests requires --use_inference_server."
         raise ValueError(msg)
+
+    itn_enabled = args.enable_itn or args.enable_itn_no_disfluencies
+    itn_prompt = _resolve_itn_prompt_file(
+        args.itn_prompt_file,
+        use_indic_prompt=args.use_indic_itn_prompt,
+    )
+    itn_examples_file = args.itn_language_examples_file or str(_ITN_LANGUAGE_EXAMPLES)
+    itn_language_examples = _load_itn_language_examples_for_prompt(
+        enabled=itn_enabled,
+        prompt_file=itn_prompt,
+        examples_file=itn_examples_file,
+    )
+    if itn_language_examples is not None:
+        logger.info(
+            "ITN per-row translated examples enabled from {} (codes={})",
+            itn_examples_file,
+            sorted(itn_language_examples),
+        )
+        logger.warning(
+            "Generic ITN output validation is disabled for row-scoped language examples because valid numeric and "
+            "structural compaction is incompatible with its word-count heuristic; use downstream and native-language "
+            "QA until a language-aware validator is available."
+        )
 
     # ── Optional Dynamo inference server ─────────────────────────────
     # Two modes:
@@ -1085,8 +1231,6 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     remote_model_name = None
     if args.use_inference_server:
         import torch
-
-        from nemo_curator.core.client import RayClient
         from nemo_curator.core.serve import (
             DynamoAdmissionConfig,
             DynamoRouterConfig,
@@ -1094,6 +1238,8 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
             DynamoVLLMModelConfig,
             InferenceServer,
         )
+
+        from nemo_curator.core.client import RayClient
 
         # Count GPUs without Ray (ray.available_resources() requires a running
         # cluster). torch.cuda honours CUDA_VISIBLE_DEVICES. Start the cluster
@@ -1193,7 +1339,6 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     ctx_stage_cls = RemoteContextualASRExtractionStage if remote_base_url else ContextualASRExtractionStage
 
     tn_prompt = args.tn_prompt_file or str(_TN_PROMPT)
-    itn_prompt = args.itn_prompt_file or str(_ITN_PROMPT)
     itn_no_disfl_prompt = args.itn_no_disfluencies_prompt_file or str(_CORRECTION_PROMPT)
     captioning_prompt = args.captioning_prompt_file or str(_CAPTIONING_PROMPT)
     pnc_prompt = _resolve_pnc_prompt_file(
@@ -1224,6 +1369,7 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         "kv_cache_dtype": args.kv_cache_dtype,
         "num_workers_override": args.num_workers,
         "batch_size": args.batch_size,
+        "ignore_skip_me": args.ignore_skip_me,
         **remote_kwargs,
     }
 
@@ -1260,14 +1406,25 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     else:
         langid_text_key = downstream_recovered or (args.pnc_output_key if args.enable_pnc else "pnc_text")
 
-    # ITN reads tn_raw (TN's spoken form) when TN is enabled, else the base text.
-    itn_input_key = args.tn_output_key if args.enable_tn else base_text_key
-    # Captioning/CodeSwitching/SpeechQA read TN's output (tn_raw) when TN is on, else the base text.
-    post_tn_text_key = itn_input_key
+    # Captioning/CodeSwitching/SpeechQA read TN's output (tn_raw) when TN is on, else the PnC
+    # output (pnc_text) when PnC is enabled, else the base text.  This ensures downstream stages
+    # always operate on the punctuated text rather than the raw ASR key (e.g. granary_v1_prediction).
+    if args.enable_tn:
+        post_tn_text_key = args.tn_output_key
+    elif args.enable_pnc:
+        post_tn_text_key = args.pnc_output_key   # typically "pnc_text"
+    else:
+        post_tn_text_key = base_text_key
+
+    # ITN follows the normal TN/PnC/base-text flow unless explicitly overridden.
+    itn_input_key = args.itn_text_key or post_tn_text_key
 
     stages = [
         ALMManifestReader(manifest_path=args.input_manifest, output_dir=args.output_dir, fanout=False),
     ]
+    if args.clear_skipme_prefixes:
+        stages.append(ClearSkipMeStage(prefixes=list(args.clear_skipme_prefixes)))
+        logger.info("ClearSkipMe enabled: reset _skipme starting with {}", args.clear_skipme_prefixes)
 
     # RecoverEntities runs FIRST, before every other LLM stage: it rewrites the
     # normalized transcription so its named entities regain the ground-truth
@@ -1394,11 +1551,17 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
                 **shared_model_kwargs,
             )
         )
-        logger.info(f"PnC stage enabled: {pnc_input_key} → {args.pnc_output_key}")
+        logger.info(
+            "PnC stage enabled: %s → %s",
+            pnc_input_key, args.pnc_output_key,
+        )
+        if args.copy_pnc_to_tn:
+            stages.append(CopyFieldStage(source_key=args.pnc_output_key, target_key=args.tn_output_key))
+            logger.info("CopyField enabled: {} → {}", args.pnc_output_key, args.tn_output_key)
 
     if args.enable_language_id and not args.language_id_first:
         _append_language_id_stages()
-
+    
     # Stages that consume outputs produced inside FusedRemoteTextLLMStage are
     # collected here and appended immediately after the fused actor.
     post_fused_stages: list = []
@@ -1424,45 +1587,58 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
             not args.disable_tn_validation,
         )
 
-    if args.enable_itn:
+    if args.enable_code_switching:
+        _code_switching_stage = text_stage_cls(
+            name="CodeSwitching",
+            prompt_file=code_switching_prompt,
+            text_key=post_tn_text_key,
+            output_text_key=args.code_switching_output_key,
+            enable_validation=False,
+            **_resolve_stage_sampling(args, "code_switching"),
+            **shared_model_kwargs,
+        )
+        if use_fusing:
+            fuseable_sub_stages.append(_code_switching_stage)
+        else:
+            stages.append(_code_switching_stage)
+        logger.info(f"CodeSwitching stage enabled: {post_tn_text_key} → {args.code_switching_output_key}")
+
+    if itn_enabled:
+        if args.enable_itn_no_disfluencies and not args.enable_itn:
+            logger.warning(
+                "--enable_itn_no-disfluencies requires --enable_itn (needs itn_raw as input). Enabling ITN automatically."
+            )
         _itn_stage = text_stage_cls(
             name="ITNRestoration",
             prompt_file=itn_prompt,
+            language_rules=itn_language_examples,
             text_key=itn_input_key,
             output_text_key=args.itn_output_key,
+            enable_validation=itn_language_examples is None,
+            require_true_key=args.only_high_quality_key if args.only_high_quality else "",
             **_resolve_stage_sampling(args, "itn"),
             **shared_model_kwargs,
         )
-        # Fuse only when reading pnc_text; tn_raw input runs post-fused.
-        if use_fusing and not args.enable_tn:
+        # Only an explicit CS-output override depends on the fused CS stage.
+        if (
+            use_fusing
+            and args.enable_code_switching
+            and args.itn_text_key == args.code_switching_output_key
+        ):
+            post_fused_stages.append(_itn_stage)
+        elif use_fusing and not args.enable_tn:
             fuseable_sub_stages.append(_itn_stage)
         elif use_fusing:
             post_fused_stages.append(_itn_stage)
         else:
             stages.append(_itn_stage)
-        logger.info(f"ITN stage enabled: {itn_input_key} → {args.itn_output_key}")
+        logger.info(
+            f"ITN stage enabled: {itn_input_key} → {args.itn_output_key}"
+            + (f"  [only_high_quality: require_true_key={args.only_high_quality_key}]"
+               if args.only_high_quality else "")
+        )
 
     if args.enable_itn_no_disfluencies:
-        if not args.enable_itn:
-            logger.warning(
-                "--enable_itn_no-disfluencies requires --enable_itn (needs itn_raw as input). Enabling ITN automatically."
-            )
-            _itn_auto_stage = text_stage_cls(
-                name="ITNRestoration",
-                prompt_file=itn_prompt,
-                text_key=itn_input_key,
-                output_text_key=args.itn_output_key,
-                **_resolve_stage_sampling(args, "itn"),
-                **shared_model_kwargs,
-            )
-            # Same placement rule as the ITN block above.
-            if use_fusing and not args.enable_tn:
-                fuseable_sub_stages.append(_itn_auto_stage)
-            elif use_fusing:
-                post_fused_stages.append(_itn_auto_stage)
-            else:
-                stages.append(_itn_auto_stage)
-
         _disfl_stage = text_stage_cls(
             name="DisfluencyRemoval",
             prompt_file=itn_no_disfl_prompt,
@@ -1580,22 +1756,6 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
                 f"--context_asr_max_model_len={args.context_asr_max_model_len} may be too small for context "
                 f"ASR extraction. Consider 8192 or higher when --enable_context_asr is used."
             )
-    if args.enable_code_switching:
-        _code_switching_stage = text_stage_cls(
-            name="CodeSwitching",
-            prompt_file=code_switching_prompt,
-            text_key=post_tn_text_key,
-            output_text_key=args.code_switching_output_key,
-            enable_validation=False,
-            **_resolve_stage_sampling(args, "code_switching"),
-            **shared_model_kwargs,
-        )
-        if use_fusing:
-            fuseable_sub_stages.append(_code_switching_stage)
-        else:
-            stages.append(_code_switching_stage)
-        logger.info(f"CodeSwitching stage enabled: {post_tn_text_key} → {args.code_switching_output_key}")
-
     if args.enable_speech_qa:
         _speech_qa_stage = text_stage_cls(
             name="SpeechQA",
@@ -1613,28 +1773,59 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         logger.info(f"SpeechQA stage enabled: {post_tn_text_key} → {args.speech_qa_output_key}")
 
     # Fused stage assembly — one actor fires all collected sub-stage prompts in parallel.
-    if use_fusing:
-        if fuseable_sub_stages:
-            stages.append(
-                FusedRemoteTextLLMStage(
-                    sub_stages=fuseable_sub_stages,
-                    inference_base_url=remote_base_url,
-                    inference_api_key=args.inference_api_key,
-                    served_model_name=remote_model_name,
-                    max_concurrent_requests=args.inference_max_concurrent_requests,
-                    request_timeout=args.inference_request_timeout,
-                    batch_size=args.batch_size,
-                )
+    fused_stage = None
+    if use_fusing and fuseable_sub_stages:
+        fused_stage = FusedRemoteTextLLMStage(
+            sub_stages=fuseable_sub_stages,
+            inference_base_url=remote_base_url,
+            inference_api_key=args.inference_api_key,
+            served_model_name=remote_model_name,
+            max_concurrent_requests=args.inference_max_concurrent_requests,
+            request_timeout=args.inference_request_timeout,
+            batch_size=args.batch_size,
+        )
+        logger.info(
+            "FusedRemoteTextLLMStage assembled: %s sub-stages firing in parallel",
+            [s.name for s in fuseable_sub_stages],
+        )
+
+    # These stages normally depend on outputs written by the fused actor
+    # (llm_language_prediction → LLMLanguageVerification, itn_raw → DisfluencyRemoval).
+    # They must still be appended when there are no fuseable stages, such as
+    # TN → ITN with --fuse_stages, where ITN runs serially after TN.
+    _append_fused_stage_sequence(
+        stages,
+        fused_stage=fused_stage,
+        post_fused_stages=post_fused_stages,
+    )
+
+    if args.enable_romanization:
+        # Always AFTER the fused actor and its dependent rewrites. This avoids
+        # a same-batch race when reading CS/ITN output while sharing one server.
+        romanization_rules = load_romanization_language_rules(
+            args.romanization_language_rules_file or _PROMPT_DIR / "romanization_language_rules.json"
+        )
+        stages.append(
+            text_stage_cls(
+                name="Romanization",
+                prompt_file=args.romanization_prompt_file or str(_PROMPT_DIR / "romanization_prompt.md"),
+                language_rules=romanization_rules,
+                prompt_renderer=partial(
+                    render_romanization_prompt,
+                    language_rules=romanization_rules,
+                    source_lang_key=args.romanization_source_lang_key,
+                ),
+                passthrough_ascii=True,
+                enable_validation=False,
+                source_lang_key=args.romanization_source_lang_key,
+                text_key=args.romanization_text_key,
+                output_text_key=args.romanization_output_key,
+                require_true_key=args.only_high_quality_key if args.only_high_quality else "",
+                **_resolve_stage_sampling(args, "romanization"),
+                **shared_model_kwargs,
             )
-            logger.info(
-                "FusedRemoteTextLLMStage assembled: %s sub-stages firing in parallel",
-                [s.name for s in fuseable_sub_stages],
-            )
-        # Post-fused stages depend on outputs written by the fused actor (for
-        # example, itn_raw → DisfluencyRemoval). Append them even when there
-        # are no fuseable sub-stages so TN → ITN does not disappear merely
-        # because --fuse_stages was also requested.
-        stages.extend(post_fused_stages)
+        )
+        logger.info("Romanization stage enabled: {} → {}", args.romanization_text_key, args.romanization_output_key)
 
     if args.enable_instruction_packer:
         stages.append(
