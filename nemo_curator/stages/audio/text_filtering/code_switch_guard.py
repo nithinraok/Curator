@@ -65,7 +65,9 @@ _TRANSLATION_MIN_LATIN = 0.98
 _MIN_WORDS_FOR_SCRIPT_TEST = 2
 _MIN_ENGLISH_WORD_LEN = 3
 _SYLLABLE_NAME_LEN = 3
+_LATIN_LANGUAGE_MIN = 0.8
 _LATIN = re.compile(r"[A-Za-z]")
+_DIGIT = re.compile(r"\d")
 _FOLD = str.maketrans(
     {
         "c": "k",
@@ -147,6 +149,10 @@ def sounds_like(old: str, new: str) -> bool:
     )
 
 
+def _plain(s: str) -> str:
+    return "".join(c for c in s.casefold() if c.isalnum())
+
+
 def _whole_text_problem(tn: str, target: str) -> str:
     if _META.search(target) and not _META.search(tn):
         return "model commentary in target"
@@ -158,6 +164,11 @@ def _whole_text_problem(tn: str, target: str) -> str:
         and len(tn.split()) >= _MIN_WORDS_FOR_SCRIPT_TEST
     ):
         return "target is a translation into Latin script"
+    if _DIGIT.search(target) and not _DIGIT.search(tn):
+        return "target writes spoken numbers as digits"
+    if _latin_share(tn) > _LATIN_LANGUAGE_MIN and _plain(tn) != _plain(target):
+        # a foreign word in a Latin-script language is already in Latin letters: any other wording is a rewrite
+        return "Latin-script language: target rewords the transcript"
     return ""
 
 

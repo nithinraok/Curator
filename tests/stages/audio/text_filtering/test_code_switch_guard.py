@@ -23,7 +23,7 @@ from nemo_curator.stages.audio.text_filtering.code_switch_guard import code_swit
         ("това е компютър", "това е computer", "bg"),  # noqa: RUF001
         ("मीटिंग में", "Meeting में", "hi"),
         ("ήταν ίντερνετ εκεί", "ήταν internet εκεί", "el"),
-        ("bol to mítink včera", "bol to meeting včera", "sk"),
+        ("Bol to meeting včera.", "bol to meeting včera", "sk"),
         ("the same text", "the same text", "en"),
     ],
 )
@@ -41,7 +41,8 @@ def test_respelled_english_words_pass(transcript: str, target: str, language: st
     ],
 )
 def test_translated_native_words_are_reported(transcript: str, target: str, language: str) -> None:
-    assert "neither heard nor a respelling" in code_switch_problem(transcript, target, [transcript], language)
+    reason = code_switch_problem(transcript, target, [transcript], language)
+    assert "neither heard nor a respelling" in reason or "rewords the transcript" in reason
 
 
 def test_english_word_heard_by_another_transcript_passes() -> None:
@@ -69,3 +70,15 @@ def test_sounds_like() -> None:
     assert sounds_like("компютър", "computer")
     assert not sounds_like("пристанище", "harbour")
     assert not sounds_like("会議", "meeting")
+
+
+@pytest.mark.parametrize(
+    ("transcript", "target", "language"),
+    [
+        ("bol to mítink včera", "bol to meeting včera", "sk"),
+        ("Bu çizim yüzeylerine projeksiyon denir.", "Bu çizim yüzeylerine projection denir.", "tr"),
+        ("στο νούμερο πενήντα δύο", "στο νούμερο 52", "el"),
+    ],
+)
+def test_rewording_in_latin_script_and_digits_are_dropped(transcript: str, target: str, language: str) -> None:
+    assert code_switch_problem(transcript, target, (), language)
