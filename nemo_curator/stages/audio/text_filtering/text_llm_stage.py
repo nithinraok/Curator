@@ -35,6 +35,8 @@ from typing import TYPE_CHECKING, Any
 from loguru import logger
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from nemo_curator.backends.base import NodeInfo, WorkerMetadata
 
 from nemo_curator.stages.audio.pipeline_utils import set_note
@@ -172,6 +174,10 @@ class TextLLMStage(ProcessingStage[AudioTask, AudioTask]):
         prompt_file: Path to a file containing the system prompt.
         language_rules: Optional source-language-code to prompt-fragment map.
             It is used only when the prompt contains ``{language_rules}``.
+        prompt_renderer: Optional row-scoped template renderer. When unset,
+            preserve the standard ITN/TN prompt substitution behavior.
+        passthrough_ascii: Copy nonempty ASCII input unchanged without a model
+            request, after applying the usual skip and quality gates.
         source_lang_key: Task field holding the language code used to resolve
             ``{language}`` and ``{language_rules}``.
         source_lang_allowlist: Optional normalized language-code allowlist. Rows
@@ -198,6 +204,8 @@ class TextLLMStage(ProcessingStage[AudioTask, AudioTask]):
     prompt_text: str | None = None
     prompt_file: str | None = None
     language_rules: dict[str, str] | None = None
+    prompt_renderer: Callable[[str, str, dict | None], str] | None = field(default=None, repr=False)
+    passthrough_ascii: bool = False
     source_lang_key: str = "source_lang"
     source_lang_allowlist: frozenset[str] | None = None
     text_key: str = "pnc_text"
@@ -254,6 +262,9 @@ class TextLLMStage(ProcessingStage[AudioTask, AudioTask]):
         return frozenset(normalized_languages)
 
     def __post_init__(self) -> None:
+        if self.prompt_renderer is not None and not callable(self.prompt_renderer):
+            message = "prompt_renderer must be callable or None"
+            raise TypeError(message)
         tp = self.tensor_parallel_size
         if tp and tp > 0:
             self.resources = Resources(gpus=float(tp))
@@ -361,14 +372,33 @@ class TextLLMStage(ProcessingStage[AudioTask, AudioTask]):
         return raw_language.strip().lower() in self.source_lang_allowlist
 
     def _source_language_enabled_tasks(self, tasks: list[AudioTask]) -> list[tuple[int, AudioTask]]:
-        """Return indexed tasks routed to this stage."""
-        return [(index, task) for index, task in enumerate(tasks) if self._is_source_language_enabled(task.data)]
+        """Route tasks and apply optional pre-generation passthrough behavior."""
+        pending = []
+        for index, task in enumerate(tasks):
+            data = task.data
+            if not self._is_source_language_enabled(data):
+                continue
+            if self.skip_if_output_exists and self.output_text_key in data:
+                set_note(data, self.name, "skipped (output exists)", self.notes_key)
+                continue
+            flagged = (not self.ignore_skip_me and data.get(self.skip_me_key)) or (
+                self.require_true_key and not data.get(self.require_true_key)
+            )
+            text = data.get(self.text_key, "")
+            if self.passthrough_ascii and isinstance(text, str) and text.strip() and text.isascii() and not flagged:
+                data[self.output_text_key] = text
+                set_note(data, self.name, "skipped (already ASCII)", self.notes_key)
+            else:
+                pending.append((index, task))
+        return pending
 
     # ── Prompt formatting ────────────────────────────────────────────
 
     def _render_prompt_template(self, user_text: str, task_data: dict | None = None) -> str:
         """Resolve row-scoped prompt placeholders without cross-language leakage."""
 
+        if self.prompt_renderer is not None:
+            return self.prompt_renderer(self._system_prompt, user_text, task_data)
         prompt_template = self._system_prompt
         raw_language = task_data.get(self.source_lang_key) if task_data else None
 

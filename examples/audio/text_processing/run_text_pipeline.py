@@ -69,6 +69,10 @@ Architecture:
         → either "SKIP" when the transcript is not suitable, or two lines
           "Q: <question>\nA: <answer>" grounded in the transcript
         → writes speech_qa_text
+    [if --enable_romanization] TextLLMStage / RemoteTextLLMStage
+        → reads --romanization_text_key (default code_switched_text)
+        → runs after earlier rewrites, including fused CS/ITN dependencies
+        → writes romanized_text without translation or ITN
     [if --enable_instruction_packer] InstructionPackerStage (CPU)
         → collects every enabled text variant into a single
           'preference_instructions' field (list of {prompt, target} pairs) ready
@@ -87,6 +91,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from functools import partial
 from pathlib import Path
 
 from loguru import logger
@@ -100,6 +105,7 @@ from nemo_curator.stages.audio.text_filtering.contextual_asr_prompt_variant impo
 from nemo_curator.stages.audio.text_filtering.fasttext_language_identification import (
     FastTextLanguageIdentificationStage,
 )
+from nemo_curator.stages.audio.text_filtering.field_ops import ClearSkipMeStage, CopyFieldStage
 from nemo_curator.stages.audio.text_filtering.fused_remote_text_llm_stage import FusedRemoteTextLLMStage
 from nemo_curator.stages.audio.text_filtering.indiclid_language_identification import (
     IndicLIDLanguageIdentificationStage,
@@ -115,7 +121,12 @@ from nemo_curator.stages.audio.text_filtering.remote_contextual_asr_extraction i
     RemoteContextualASRExtractionStage,
 )
 from nemo_curator.stages.audio.text_filtering.remote_recover_entities import RemoteRecoverEntitiesStage
+
 from nemo_curator.stages.audio.text_filtering.remote_text_llm_stage import RemoteTextLLMStage
+from nemo_curator.stages.audio.text_filtering.romanization_language_rules import (
+    load_romanization_language_rules,
+    render_romanization_prompt,
+)
 from nemo_curator.stages.audio.text_filtering.text_llm_stage import TextLLMStage
 
 _PROMPT_DIR = (
@@ -174,6 +185,7 @@ _SAMPLING_STAGE_KEYS = frozenset(
         "captioning",
         "context_asr",
         "code_switching",
+        "romanization",
         "speech_qa",
     }
 )
@@ -534,6 +546,18 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
         "Pass --ignore_skip_me to process flagged records too.",
     )
     ap.add_argument(
+        "--clear_skipme_prefixes",
+        nargs="+",
+        default=None,
+        help="Before any LLM stage, reset _skipme values starting with these prefixes "
+        "(e.g. 'Wrong language:' 'Unparseable language:' when re-running language ID).",
+    )
+    ap.add_argument(
+        "--copy_pnc_to_tn",
+        action="store_true",
+        help="After PnC, copy the PnC output into the TN output key (tn_raw) without running TN.",
+    )
+    ap.add_argument(
         "--only_high_quality",
         action="store_true",
         default=False,
@@ -592,6 +616,18 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
         ),
     )
     ap.add_argument("--itn_output_key", type=str, default="itn_raw", help="Output field for ITN result.")
+    ap.add_argument(
+        "--enable_romanization", action="store_true",
+        help="Romanize native-script spans without translation/ITN. Runs after other rewrites; writes romanized_text.",
+    )
+    ap.add_argument(
+        "--romanization_text_key", default="code_switched_text",
+        help="Explicit input field for Romanization; default code_switched_text. Use input for text benchmarks or itn_raw after ITN.",
+    )
+    ap.add_argument("--romanization_output_key", default="romanized_text")
+    ap.add_argument("--romanization_prompt_file", default=None, help="Override the bundled romanization_prompt.md.")
+    ap.add_argument("--romanization_language_rules_file", default=None, help="Override bundled active-language rules/examples JSON.")
+    ap.add_argument("--romanization_source_lang_key", default="source_lang", help="Field holding the source language code.")
     ap.add_argument(
         "--itn_no_disfluencies_output_key",
         type=str,
@@ -926,7 +962,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
         metavar="JSON",
         help=(
             "Per-stage sampling overrides. Keys: recover_entities, pnc, language_id, tn, itn, "
-            "itn_no_disfluencies, captioning, context_asr, code_switching, speech_qa. Each value "
+            "itn_no_disfluencies, captioning, context_asr, code_switching, romanization, speech_qa. Each value "
             "may set temperature and/or top_p, for example "
             '\'{"pnc":{"temperature":0},"speech_qa":{"temperature":0.7,"top_p":0.95}}\'. '
             "Global --temperature/--top_p remain fallbacks for generic text stages."
@@ -1142,11 +1178,12 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         and not args.enable_code_switching
         and not args.enable_speech_qa
         and not args.enable_recover_entities
+        and not args.enable_romanization
     ):
         logger.warning(
             "No stages enabled. Use --enable_recover_entities, --enable_pnc, --enable_tn, --enable_language_id, "
             "--enable_itn, --enable_itn_no-disfluencies, --enable_captioning, --enable_context_asr, "
-            "--enable_code_switching, or --enable_speech_qa."
+            "--enable_code_switching, --enable_romanization, or --enable_speech_qa."
         )
         return
 
@@ -1194,8 +1231,6 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     remote_model_name = None
     if args.use_inference_server:
         import torch
-
-        from nemo_curator.core.client import RayClient
         from nemo_curator.core.serve import (
             DynamoAdmissionConfig,
             DynamoRouterConfig,
@@ -1203,6 +1238,8 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
             DynamoVLLMModelConfig,
             InferenceServer,
         )
+
+        from nemo_curator.core.client import RayClient
 
         # Count GPUs without Ray (ray.available_resources() requires a running
         # cluster). torch.cuda honours CUDA_VISIBLE_DEVICES. Start the cluster
@@ -1385,6 +1422,9 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
     stages = [
         ALMManifestReader(manifest_path=args.input_manifest, output_dir=args.output_dir, fanout=False),
     ]
+    if args.clear_skipme_prefixes:
+        stages.append(ClearSkipMeStage(prefixes=list(args.clear_skipme_prefixes)))
+        logger.info("ClearSkipMe enabled: reset _skipme starting with {}", args.clear_skipme_prefixes)
 
     # RecoverEntities runs FIRST, before every other LLM stage: it rewrites the
     # normalized transcription so its named entities regain the ground-truth
@@ -1515,6 +1555,9 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
             "PnC stage enabled: %s → %s",
             pnc_input_key, args.pnc_output_key,
         )
+        if args.copy_pnc_to_tn:
+            stages.append(CopyFieldStage(source_key=args.pnc_output_key, target_key=args.tn_output_key))
+            logger.info("CopyField enabled: {} → {}", args.pnc_output_key, args.tn_output_key)
 
     if args.enable_language_id and not args.language_id_first:
         _append_language_id_stages()
@@ -1755,6 +1798,34 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
         fused_stage=fused_stage,
         post_fused_stages=post_fused_stages,
     )
+
+    if args.enable_romanization:
+        # Always AFTER the fused actor and its dependent rewrites. This avoids
+        # a same-batch race when reading CS/ITN output while sharing one server.
+        romanization_rules = load_romanization_language_rules(
+            args.romanization_language_rules_file or _PROMPT_DIR / "romanization_language_rules.json"
+        )
+        stages.append(
+            text_stage_cls(
+                name="Romanization",
+                prompt_file=args.romanization_prompt_file or str(_PROMPT_DIR / "romanization_prompt.md"),
+                language_rules=romanization_rules,
+                prompt_renderer=partial(
+                    render_romanization_prompt,
+                    language_rules=romanization_rules,
+                    source_lang_key=args.romanization_source_lang_key,
+                ),
+                passthrough_ascii=True,
+                enable_validation=False,
+                source_lang_key=args.romanization_source_lang_key,
+                text_key=args.romanization_text_key,
+                output_text_key=args.romanization_output_key,
+                require_true_key=args.only_high_quality_key if args.only_high_quality else "",
+                **_resolve_stage_sampling(args, "romanization"),
+                **shared_model_kwargs,
+            )
+        )
+        logger.info("Romanization stage enabled: {} → {}", args.romanization_text_key, args.romanization_output_key)
 
     if args.enable_instruction_packer:
         stages.append(

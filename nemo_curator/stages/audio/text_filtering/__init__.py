@@ -18,4 +18,6 @@ from nemo_curator.stages.audio.text_filtering.fused_remote_text_llm_stage import
 from nemo_curator.stages.audio.text_filtering.recover_entities import RecoverEntitiesStage
 from nemo_curator.stages.audio.text_filtering.remote_recover_entities import RemoteRecoverEntitiesStage
 
-__all__ = ["FusedRemoteTextLLMStage", "RecoverEntitiesStage", "RemoteRecoverEntitiesStage"]
+__all__ = [
+    "FusedRemoteTextLLMStage", "RecoverEntitiesStage", "RemoteRecoverEntitiesStage",
+]
