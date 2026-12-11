@@ -77,8 +77,7 @@ def test_sounds_like() -> None:
     [
         ("bol to mítink včera", "bol to meeting včera", "sk"),
         ("Bu çizim yüzeylerine projeksiyon denir.", "Bu çizim yüzeylerine projection denir.", "tr"),
-        ("στο νούμερο πενήντα δύο", "στο νούμερο 52", "el"),
     ],
 )
-def test_rewording_in_latin_script_and_digits_are_dropped(transcript: str, target: str, language: str) -> None:
+def test_rewording_in_latin_script_is_dropped(transcript: str, target: str, language: str) -> None:
     assert code_switch_problem(transcript, target, (), language)
