@@ -50,9 +50,15 @@ def test_long_audio_is_decoded_with_timestamps() -> None:
     assert texts == ["first part second part"]
 
 
-def test_single_window_audio_is_decoded_without_timestamps() -> None:
-    _, calls = _run(30.0, 29.0)
+def test_audio_shorter_than_one_window_is_decoded_without_timestamps() -> None:
+    _, calls = _run(29.9, 29.0)
     assert calls == [True]
+
+
+def test_audio_filling_one_window_is_decoded_with_timestamps() -> None:
+    # A 30 s clip decoded without timestamps stops several words before the audio ends.
+    _, calls = _run(30.0, 27.0)
+    assert calls == [False]
 
 
 def test_long_audio_with_one_window_of_speech_is_redecoded_without_timestamps() -> None:

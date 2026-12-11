@@ -46,10 +46,12 @@ class FasterWhisperASR(ModelInterface):
         timestamps_min_duration_s: float = 30.0,
     ):
         # Faster-Whisper decodes 30 s windows. Without timestamp tokens it moves a fixed 30 s ahead after each
-        # window and drops the words it had not finished writing before the boundary, so audio longer than one
-        # window is decoded with timestamps unless ``without_timestamps`` is True. Audio with at most
-        # ``timestamps_min_duration_s`` of speech (after ``vad_filter``) is always decoded without them: in a
-        # single window, timestamps can finish a sentence cut off at the clip's end with words never spoken.
+        # window and drops the words it had not finished writing before the boundary, and on a clip that fills
+        # one whole window it stops several words before the audio ends. Audio of at least
+        # ``timestamps_min_duration_s`` is therefore decoded with timestamps unless ``without_timestamps`` is
+        # True. Shorter audio is always decoded without them. Audio longer than one window whose speech (after
+        # ``vad_filter``) fits in one window is decoded without them too: in a single window, timestamps can
+        # finish a sentence cut off at the clip's end with words never spoken.
         self.model_size_or_path = model_size_or_path
         self.device = device
         self.compute_type = compute_type
@@ -136,15 +138,18 @@ class FasterWhisperASR(ModelInterface):
                 wav = F_ta.resample(wav, orig_freq=int(sr), new_freq=_TARGET_SR)
             audio_fp32 = wav.squeeze(0).contiguous().numpy()
 
-            use_timestamps = (
-                not self.without_timestamps and audio_fp32.size > self.timestamps_min_duration_s * _TARGET_SR
-            )
+            window_samples = self.timestamps_min_duration_s * _TARGET_SR
+            use_timestamps = not self.without_timestamps and audio_fp32.size >= window_samples
             segments, info = self._model.transcribe(
                 audio_fp32, language=wlang, without_timestamps=not use_timestamps, **transcribe_kw
             )
-            if use_timestamps and info.duration_after_vad <= self.timestamps_min_duration_s:
-                # VAD left at most one window of speech. Segments are decoded lazily, so the first call
-                # cost only VAD and feature extraction.
+            if (
+                use_timestamps
+                and audio_fp32.size > window_samples
+                and info.duration_after_vad <= self.timestamps_min_duration_s
+            ):
+                # Long audio where VAD left at most one window of speech. Segments are decoded lazily, so the
+                # first call cost only VAD and feature extraction.
                 segments, _ = self._model.transcribe(
                     audio_fp32, language=wlang, without_timestamps=True, **transcribe_kw
                 )
