@@ -39,6 +39,7 @@ from loguru import logger
 if TYPE_CHECKING:
     from nemo_curator.backends.base import WorkerMetadata
 
+from nemo_curator.stages.audio.text_filtering.code_switch_guard import code_switch_problem
 from nemo_curator.stages.base import ProcessingStage
 from nemo_curator.stages.resources import Resources
 from nemo_curator.stages.text.utils.text_utils import get_language_name
@@ -197,6 +198,11 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
             enforced here; lower it to ``0`` to pack all non-empty translations.
         notes_key: Field holding the ``additional_notes`` dict of
             per-stage decisions.
+        code_switch_guard: When True (default), the code-switched text is not packed if it is
+            model commentary, a translation, or replaces native words by English words that no
+            other transcript of the row (``code_switch_witness_keys``) contains and that do not
+            sound like the word they replace. The reason is recorded in
+            ``additional_notes[code_switch_guard_note_key]``; the field itself is left unchanged.
         pnc_note_key: Key within ``additional_notes`` recording the PnC
             stage decision.  The PnC entry is tagged ``type="tn-pnc"`` by
             default; it is downgraded to ``"tn"`` only when this note is
@@ -227,6 +233,16 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
 
     notes_key: str = "additional_notes"
     pnc_note_key: str = "PnCRestoration"
+    code_switch_guard: bool = True
+    code_switch_guard_note_key: str = "CodeSwitchGuard"
+    code_switch_flag_note_key: str = "CodeSwitchLeakFlag"
+    code_switch_witness_keys: tuple[str, ...] = (
+        "best_prediction",
+        "primary_model_prediction",
+        "fallback_model_prediction",
+        "granary_v1_prediction",
+        "cleaned_text",
+    )
 
     sample_id_key: str = "audio_filepath"
     seed: int = 42
@@ -266,6 +282,28 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
                 return False
         return True
 
+    def _code_switch_ok(self, data: dict[str, Any], language: str | None) -> bool:
+        """False when the code-switched text is model output or a translation; the reason goes to the notes."""
+        if not self.code_switch_guard:
+            return True
+        target = data.get(self.code_switched_key)
+        if not self._nonempty(target):
+            return True
+        notes = data.get(self.notes_key)
+        if isinstance(notes, dict) and self.code_switch_flag_note_key in notes:
+            reason = f"flagged as model output ({self.code_switch_flag_note_key})"
+        else:
+            transcript = data.get(self.tn_key) or data.get(self.pnc_key) or ""
+            witnesses = [data.get(k) for k in self.code_switch_witness_keys]
+            reason = code_switch_problem(transcript, target, witnesses, language or "")
+        if not reason:
+            return True
+        if not isinstance(notes, dict):
+            notes = {}
+            data[self.notes_key] = notes
+        notes[self.code_switch_guard_note_key] = f"code_switched instruction not packed: {reason}"
+        return False
+
     def _pack_one(self, task: AudioTask, rng: _random_module.Random) -> list[dict[str, Any]]:
         pairs: list[dict[str, Any]] = []
         data = task.data
@@ -290,7 +328,10 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
         add(_ITN_PROMPTS, self.itn_key, "itn")
         add(_ITN_NO_DISFL_PROMPTS, self.itn_no_disfluencies_key, "itn_no-disfluencies")
         add(_CAPTION_PROMPTS, self.captioning_key, "captioning")
-        add(_CODE_SWITCH_PROMPTS, self.code_switched_key, "code_switched")
+        if self._code_switch_ok(data, target_lang):
+            add(_CODE_SWITCH_PROMPTS, self.code_switched_key, "code_switched")
+        elif self._nonempty(data.get(self.code_switched_key)):
+            rng.choice(_CODE_SWITCH_PROMPTS)  # keep the draws of the later entries as they were
 
         qa = _parse_speech_qa(data.get(self.speech_qa_key, ""))
         if qa is not None:
