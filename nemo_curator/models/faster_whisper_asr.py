@@ -25,7 +25,6 @@ from typing import Any
 import numpy as np
 import torch
 import torchaudio.functional as F_ta
-
 from loguru import logger
 
 from nemo_curator.models.base import ModelInterface
@@ -43,14 +42,23 @@ class FasterWhisperASR(ModelInterface):
         compute_type: str = "float16",
         beam_size: int = 5,
         vad_filter: bool = True,
-        without_timestamps: bool = True,
+        without_timestamps: bool = False,
+        timestamps_min_duration_s: float = 30.0,
     ):
+        # Faster-Whisper decodes 30 s windows. Without timestamp tokens it moves a fixed 30 s ahead after each
+        # window and drops the words it had not finished writing before the boundary, and on a clip that fills
+        # one whole window it stops several words before the audio ends. Audio of at least
+        # ``timestamps_min_duration_s`` is therefore decoded with timestamps unless ``without_timestamps`` is
+        # True. Shorter audio is always decoded without them. Audio longer than one window whose speech (after
+        # ``vad_filter``) fits in one window is decoded without them too: in a single window, timestamps can
+        # finish a sentence cut off at the clip's end with words never spoken.
         self.model_size_or_path = model_size_or_path
         self.device = device
         self.compute_type = compute_type
         self.beam_size = beam_size
         self.vad_filter = vad_filter
         self.without_timestamps = without_timestamps
+        self.timestamps_min_duration_s = timestamps_min_duration_s
         self._model: Any = None
         self._resolved_device: str = device
 
@@ -114,7 +122,6 @@ class FasterWhisperASR(ModelInterface):
         transcribe_kw: dict[str, Any] = {
             "beam_size": self.beam_size,
             "vad_filter": self.vad_filter,
-            "without_timestamps": self.without_timestamps,
         }
 
         for w, sr, wlang in zip(waveforms, sample_rates, whisper_language_codes, strict=True):
@@ -131,9 +138,23 @@ class FasterWhisperASR(ModelInterface):
                 wav = F_ta.resample(wav, orig_freq=int(sr), new_freq=_TARGET_SR)
             audio_fp32 = wav.squeeze(0).contiguous().numpy()
 
-            segments, _info = self._model.transcribe(audio_fp32, language=wlang, **transcribe_kw)
-            parts = [seg.text for seg in segments]
-            texts.append(" ".join(parts).strip())
+            window_samples = self.timestamps_min_duration_s * _TARGET_SR
+            use_timestamps = not self.without_timestamps and audio_fp32.size >= window_samples
+            segments, info = self._model.transcribe(
+                audio_fp32, language=wlang, without_timestamps=not use_timestamps, **transcribe_kw
+            )
+            if (
+                use_timestamps
+                and audio_fp32.size > window_samples
+                and info.duration_after_vad <= self.timestamps_min_duration_s
+            ):
+                # Long audio where VAD left at most one window of speech. Segments are decoded lazily, so the
+                # first call cost only VAD and feature extraction.
+                segments, _ = self._model.transcribe(
+                    audio_fp32, language=wlang, without_timestamps=True, **transcribe_kw
+                )
+            # Segment texts carry their own leading space (none in CJK), as in Whisper's full-text decode.
+            texts.append("".join(seg.text for seg in segments).strip())
             langs_out.append(wlang)
 
         return texts, langs_out
