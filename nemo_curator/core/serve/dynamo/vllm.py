@@ -90,10 +90,16 @@ def ensure_actor_overrides_on_all_nodes(*, ignore_head_node: bool = False) -> No
     Re-call after cluster topology changes (autoscale, node restart) — this
     is one-shot and not auto-triggered.
     """
+    # 2026-11-02 (ntadevosyan): optional extra uv override lines from the environment, e.g.
+    #   NEMO_CURATOR_DYNAMO_EXTRA_OVERRIDES="ai-dynamo==1.4.2"
+    # so the runtime-installed ai-dynamo[vllm] can be pinned (unpinned installs drifted to 1.6.1 /
+    # vllm 0.31 in Oct 2026 and the vLLM engine core failed to start; 1.4.2 / vllm 0.26 is the validated stack).
+    extra = os.environ.get("NEMO_CURATOR_DYNAMO_EXTRA_OVERRIDES", "").replace(";", "\n").replace(",", "\n").strip()
+    body = f"ray=={ray.__version__}\n" + (extra + "\n" if extra else "")
     run_on_each_node(
         _write_actor_overrides_file,
         str(_ACTOR_VENV_OVERRIDES_PATH),
-        f"ray=={ray.__version__}\n",
+        body,
         ignore_head_node=ignore_head_node,
     )
 
