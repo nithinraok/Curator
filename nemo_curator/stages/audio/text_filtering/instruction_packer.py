@@ -39,7 +39,7 @@ from loguru import logger
 if TYPE_CHECKING:
     from nemo_curator.backends.base import WorkerMetadata
 
-from nemo_curator.stages.audio.text_filtering.code_switch_guard import code_switch_problem
+from nemo_curator.stages.audio.text_filtering.code_switch_guard import code_switch_problem, repair_code_switch
 from nemo_curator.stages.base import ProcessingStage
 from nemo_curator.stages.resources import Resources
 from nemo_curator.stages.text.utils.text_utils import get_language_name
@@ -199,9 +199,10 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
         notes_key: Field holding the ``additional_notes`` dict of
             per-stage decisions.
         code_switch_guard: When True (default), the code-switched text is not packed if it is
-            model commentary, a translation, or replaces native words by English words that no
-            other transcript of the row (``code_switch_witness_keys``) contains and that do not
-            sound like the word they replace. The reason is recorded in
+            model commentary or a whole translation. Otherwise words that replace native words by
+            English words that no other transcript of the row (``code_switch_witness_keys``) contains
+            and that do not sound like the word they replace are put back to the transcript's wording
+            in the packed target. What was done is recorded in
             ``additional_notes[code_switch_guard_note_key]``; the field itself is left unchanged.
         pnc_note_key: Key within ``additional_notes`` recording the PnC
             stage decision.  The PnC entry is tagged ``type="tn-pnc"`` by
@@ -282,27 +283,39 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
                 return False
         return True
 
-    def _code_switch_ok(self, data: dict[str, Any], language: str | None) -> bool:
-        """False when the code-switched text is model output or a translation; the reason goes to the notes."""
-        if not self.code_switch_guard:
-            return True
+    def _code_switch_target(self, data: dict[str, Any], language: str | None) -> str | None:
+        """The code-switched text to pack, or None when there is none or it is model output or a translation.
+
+        Words the guard cannot support are put back to the transcript's wording in the packed text. The reason
+        goes to the notes; the field itself is left unchanged.
+        """
         target = data.get(self.code_switched_key)
         if not self._nonempty(target):
-            return True
+            return None
+        if not self.code_switch_guard:
+            return target
         notes = data.get(self.notes_key)
+        transcript = data.get(self.tn_key) or data.get(self.pnc_key) or ""
+        witnesses = [data.get(k) for k in self.code_switch_witness_keys]
         if isinstance(notes, dict) and self.code_switch_flag_note_key in notes:
             reason = f"flagged as model output ({self.code_switch_flag_note_key})"
         else:
-            transcript = data.get(self.tn_key) or data.get(self.pnc_key) or ""
-            witnesses = [data.get(k) for k in self.code_switch_witness_keys]
             reason = code_switch_problem(transcript, target, witnesses, language or "")
+        reverted: list[str] = []
         if not reason:
-            return True
+            target, reverted = repair_code_switch(transcript, target, witnesses, language or "")
+            if not reverted:
+                return target
         if not isinstance(notes, dict):
             notes = {}
             data[self.notes_key] = notes
-        notes[self.code_switch_guard_note_key] = f"code_switched instruction not packed: {reason}"
-        return False
+        if reason:
+            notes[self.code_switch_guard_note_key] = f"code_switched instruction not packed: {reason}"
+            return None
+        notes[self.code_switch_guard_note_key] = "code_switched instruction: put back to the transcript: " + "; ".join(
+            reverted[:4]
+        )
+        return target
 
     def _pack_one(self, task: AudioTask, rng: _random_module.Random) -> list[dict[str, Any]]:
         pairs: list[dict[str, Any]] = []
@@ -328,8 +341,15 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
         add(_ITN_PROMPTS, self.itn_key, "itn")
         add(_ITN_NO_DISFL_PROMPTS, self.itn_no_disfluencies_key, "itn_no-disfluencies")
         add(_CAPTION_PROMPTS, self.captioning_key, "captioning")
-        if self._code_switch_ok(data, target_lang):
-            add(_CODE_SWITCH_PROMPTS, self.code_switched_key, "code_switched")
+        code_switched = self._code_switch_target(data, target_lang)
+        if code_switched is not None:
+            pairs.append(
+                {
+                    "prompt": rng.choice(_CODE_SWITCH_PROMPTS),
+                    "target": code_switched.strip(),
+                    "tags": make_tags("code_switched"),
+                }
+            )
         elif self._nonempty(data.get(self.code_switched_key)):
             rng.choice(_CODE_SWITCH_PROMPTS)  # keep the draws of the later entries as they were
 
@@ -340,9 +360,7 @@ class InstructionPackerStage(ProcessingStage[AudioTask, AudioTask]):
 
         ctx = data.get(self.context_asr_key)
         if isinstance(ctx, dict):
-            target = (
-                data.get(self.tn_key) or data.get(self.transcription_target_key) or data.get("cleaned_text")
-            )
+            target = data.get(self.tn_key) or data.get(self.transcription_target_key) or data.get("cleaned_text")
             if self._nonempty(target):
                 target = target.strip()
                 for vkey in _CONTEXT_ASR_VARIANT_KEYS:

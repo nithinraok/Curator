@@ -32,11 +32,22 @@ def test_valid_code_switch_is_packed() -> None:
     assert "CodeSwitchGuard" not in data["additional_notes"]
 
 
-def test_translated_code_switch_is_not_packed() -> None:
+def _target(data: dict, kind: str) -> str:
+    return next(p["target"] for p in data["preference_instructions"] if p["tags"]["type"] == kind)
+
+
+def test_translated_words_are_put_back_in_the_packed_target() -> None:
     data = _pack({"tn_raw": "Европейския съюз е тук", "code_switched_text": "European Union е тук"})  # noqa: RUF001
+    assert _types(data) == ["tn-pnc", "code_switched"]
+    assert _target(data, "code_switched") == "Европейския съюз е тук"  # noqa: RUF001
+    assert data["additional_notes"]["CodeSwitchGuard"].startswith("code_switched instruction: put back")
+    assert data["code_switched_text"] == "European Union е тук"  # noqa: RUF001
+
+
+def test_whole_translation_is_not_packed() -> None:
+    data = _pack({"tn_raw": "Европейския съюз е тук", "code_switched_text": "The European Union is here"})  # noqa: RUF001
     assert _types(data) == ["tn-pnc"]
     assert data["additional_notes"]["CodeSwitchGuard"].startswith("code_switched instruction not packed")
-    assert data["code_switched_text"] == "European Union е тук"  # noqa: RUF001
 
 
 def test_flagged_code_switch_is_not_packed() -> None:
@@ -61,7 +72,7 @@ def test_guard_can_be_disabled() -> None:
 def test_dropping_code_switch_keeps_other_prompts() -> None:
     row = {"tn_raw": "Европейския съюз е тук", "itn_raw": "Европейския съюз е тук", "captioning_text": "A caption."}  # noqa: RUF001
     kept = _pack({**row, "code_switched_text": "Европейския съюз е тук"})  # noqa: RUF001
-    dropped = _pack({**row, "code_switched_text": "European Union е тук"})  # noqa: RUF001
+    dropped = _pack({**row, "code_switched_text": "The European Union is here"})
     assert [p for p in kept["preference_instructions"] if p["tags"]["type"] != "code_switched"] == dropped[
         "preference_instructions"
     ]
