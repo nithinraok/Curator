@@ -73,6 +73,9 @@ Architecture:
         → reads --romanization_text_key (default code_switched_text)
         → runs after earlier rewrites, including fused CS/ITN dependencies
         → writes romanized_text without translation or ITN
+    [if --enable_romanization, unless --no-romanization_check] RomanizationVerificationStage (CPU)
+        → flags non-Latin leftovers, added digits, repetition loops, added markup
+        → sets _skipme="Bad romanization:RomanizationVerification" + note with failed checks
     [if --enable_instruction_packer] InstructionPackerStage (CPU)
         → collects every enabled text variant into a single
           'preference_instructions' field (list of {prompt, target} pairs) ready
@@ -123,6 +126,7 @@ from nemo_curator.stages.audio.text_filtering.remote_contextual_asr_extraction i
 from nemo_curator.stages.audio.text_filtering.remote_recover_entities import RemoteRecoverEntitiesStage
 
 from nemo_curator.stages.audio.text_filtering.remote_text_llm_stage import RemoteTextLLMStage
+from nemo_curator.stages.audio.text_filtering.romanization_check import RomanizationVerificationStage
 from nemo_curator.stages.audio.text_filtering.romanization_language_rules import (
     load_romanization_language_rules,
     render_romanization_prompt,
@@ -628,6 +632,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:  # noqa: PLR0915
     ap.add_argument("--romanization_prompt_file", default=None, help="Override the bundled romanization_prompt.md.")
     ap.add_argument("--romanization_language_rules_file", default=None, help="Override bundled active-language rules/examples JSON.")
     ap.add_argument("--romanization_source_lang_key", default="source_lang", help="Field holding the source language code.")
+    ap.add_argument(
+        "--romanization_check", action=argparse.BooleanOptionalAction, default=True,
+        help="After Romanization, set _skipme on rows with non-Latin leftovers, added digits, "
+             "repetition loops or added markup (RomanizationVerificationStage).",
+    )
     ap.add_argument(
         "--itn_no_disfluencies_output_key",
         type=str,
@@ -1826,6 +1835,14 @@ def main() -> None:  # noqa: C901, PLR0912, PLR0915
             )
         )
         logger.info("Romanization stage enabled: {} → {}", args.romanization_text_key, args.romanization_output_key)
+        if args.romanization_check:
+            stages.append(
+                RomanizationVerificationStage(
+                    text_key=args.romanization_text_key,
+                    output_text_key=args.romanization_output_key,
+                )
+            )
+            logger.info("RomanizationVerification enabled: flags bad {} via _skipme", args.romanization_output_key)
 
     if args.enable_instruction_packer:
         stages.append(
